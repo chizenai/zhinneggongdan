@@ -1,0 +1,70 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+}
+
+body {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+}
+
+.el-card {
+  margin-bottom: 20px;
+  
+  .el-card__header {
+    padding: 14px 20px;
+    font-weight: bold;
+    color: #303133;
+  }
+}
+
+.el-table {
+  .el-tag {
+    margin-right: 5px;
+  }
+}
+
+.el-pagination {
+  margin-top: 20px;
+}
+
+.search-form {
+  margin-bottom: 20px;
+  
+  .el-form-item {
+    margin-right: 20px;
+    margin-bottom: 10px;
+  }
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.el-divider--horizontal {
+  margin: 16px 0;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #dcdfe6;
+  border-radius: 3px;
+  
+  &:hover {
+    background-color: #c0c4cc;
+  }
+}
+
+::-webkit-scrollbar-track {
+  background-color: #f5f7fa;
+}
