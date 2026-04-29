@@ -1,0 +1,9 @@
+package com.zhinenggongdan.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.zhinenggongdan.entity.Ticket;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface TicketMapper extends BaseMapper<Ticket> {
+}
