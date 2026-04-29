@@ -7,11 +7,13 @@ import com.zhinenggongdan.mapper.RoleMapper;
 import com.zhinenggongdan.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -22,15 +24,18 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired
     private RoleMapper roleMapper;
     
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+    
     @Override
     @Transactional
     public void run(String... args) {
+        initRoles();
         initAdminUser();
+        initUserRoleRelations();
     }
     
-    private void initAdminUser() {
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        
+    private void initRoles() {
         LambdaQueryWrapper<Role> roleWrapper = new LambdaQueryWrapper<>();
         roleWrapper.eq(Role::getRoleKey, "admin");
         Role adminRole = roleMapper.selectOne(roleWrapper);
@@ -78,6 +83,10 @@ public class DataInitializer implements CommandLineRunner {
             userRole.setDeleted(0);
             roleMapper.insert(userRole);
         }
+    }
+    
+    private void initAdminUser() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
         
         LambdaQueryWrapper<User> userWrapper = new LambdaQueryWrapper<>();
         userWrapper.eq(User::getUserName, "admin");
@@ -165,6 +174,65 @@ public class DataInitializer implements CommandLineRunner {
             user1.setPassword(encodedPassword);
             user1.setUpdateTime(LocalDateTime.now());
             userMapper.updateById(user1);
+        }
+    }
+    
+    private void initUserRoleRelations() {
+        LambdaQueryWrapper<Role> adminRoleWrapper = new LambdaQueryWrapper<>();
+        adminRoleWrapper.eq(Role::getRoleKey, "admin");
+        Role adminRole = roleMapper.selectOne(adminRoleWrapper);
+        
+        LambdaQueryWrapper<Role> operatorRoleWrapper = new LambdaQueryWrapper<>();
+        operatorRoleWrapper.eq(Role::getRoleKey, "operator");
+        Role operatorRole = roleMapper.selectOne(operatorRoleWrapper);
+        
+        LambdaQueryWrapper<Role> userRoleWrapper = new LambdaQueryWrapper<>();
+        userRoleWrapper.eq(Role::getRoleKey, "user");
+        Role userRole = roleMapper.selectOne(userRoleWrapper);
+        
+        LambdaQueryWrapper<User> adminUserWrapper = new LambdaQueryWrapper<>();
+        adminUserWrapper.eq(User::getUserName, "admin");
+        User adminUser = userMapper.selectOne(adminUserWrapper);
+        
+        LambdaQueryWrapper<User> operator1Wrapper = new LambdaQueryWrapper<>();
+        operator1Wrapper.eq(User::getUserName, "operator1");
+        User operator1 = userMapper.selectOne(operator1Wrapper);
+        
+        LambdaQueryWrapper<User> user1Wrapper = new LambdaQueryWrapper<>();
+        user1Wrapper.eq(User::getUserName, "user1");
+        User user1 = userMapper.selectOne(user1Wrapper);
+        
+        if (adminRole != null && adminUser != null) {
+            addUserRoleRelation(adminUser.getId(), adminRole.getId());
+        }
+        
+        if (operatorRole != null && operator1 != null) {
+            addUserRoleRelation(operator1.getId(), operatorRole.getId());
+        }
+        
+        if (userRole != null && user1 != null) {
+            addUserRoleRelation(user1.getId(), userRole.getId());
+        }
+        
+        System.out.println("========================================");
+        System.out.println("User role relations initialized");
+        System.out.println("========================================");
+    }
+    
+    private void addUserRoleRelation(Long userId, Long roleId) {
+        try {
+            String checkSql = "SELECT COUNT(*) FROM sys_user_role WHERE user_id = ? AND role_id = ?";
+            Integer count = jdbcTemplate.queryForObject(checkSql, Integer.class, userId, roleId);
+            
+            if (count == null || count == 0) {
+                String insertSql = "INSERT INTO sys_user_role (user_id, role_id) VALUES (?, ?)";
+                jdbcTemplate.update(insertSql, userId, roleId);
+                System.out.println("Added user-role relation: user_id=" + userId + ", role_id=" + roleId);
+            } else {
+                System.out.println("User-role relation already exists: user_id=" + userId + ", role_id=" + roleId);
+            }
+        } catch (Exception e) {
+            System.err.println("Error adding user-role relation: " + e.getMessage());
         }
     }
 }

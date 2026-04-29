@@ -95,10 +95,18 @@ const router = createRouter({
   routes
 })
 
+let isFetchingUserInfo = false
+let hasFetchedUserInfo = false
+
 router.beforeEach(async (to, from, next) => {
   document.title = to.meta.title ? to.meta.title + ' - 智能工单系统' : '智能工单系统'
   
   const token = getToken()
+  
+  if (!token) {
+    isFetchingUserInfo = false
+    hasFetchedUserInfo = false
+  }
   
   if (to.meta.requiresAuth === false) {
     if (token) {
@@ -114,13 +122,24 @@ router.beforeEach(async (to, from, next) => {
     return
   }
   
-  if (!store.getters.menuList || store.getters.menuList.length === 0) {
+  const hasUserInfo = store.state.user && store.state.user.id
+  const hasRoles = store.state.roles && store.state.roles.length > 0
+  
+  if (!hasUserInfo && !hasFetchedUserInfo) {
+    if (isFetchingUserInfo) {
+      next(false)
+      return
+    }
+    
+    isFetchingUserInfo = true
+    
     try {
       await store.dispatch('getInfo')
+      hasFetchedUserInfo = true
       
       if (to.meta.roles && to.meta.roles.length > 0) {
         const hasRole = to.meta.roles.some(role => 
-          store.getters.roles?.some(r => r.roleKey === role)
+          store.state.roles?.some(r => r.roleKey === role)
         )
         if (!hasRole) {
           next({ path: '/home' })
@@ -128,15 +147,20 @@ router.beforeEach(async (to, from, next) => {
         }
       }
       
-      next({ ...to, replace: true })
+      next()
     } catch (error) {
+      console.error('Get user info error:', error)
       await store.dispatch('logout')
+      isFetchingUserInfo = false
+      hasFetchedUserInfo = false
       next({ path: '/login' })
+    } finally {
+      isFetchingUserInfo = false
     }
   } else {
     if (to.meta.roles && to.meta.roles.length > 0) {
       const hasRole = to.meta.roles.some(role => 
-        store.getters.roles?.some(r => r.roleKey === role)
+        store.state.roles?.some(r => r.roleKey === role)
       )
       if (!hasRole) {
         next({ path: '/home' })
@@ -146,5 +170,10 @@ router.beforeEach(async (to, from, next) => {
     next()
   }
 })
+
+export function resetUserInfoFlag() {
+  hasFetchedUserInfo = false
+  isFetchingUserInfo = false
+}
 
 export default router
